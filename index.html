@@ -7,7 +7,7 @@
     <style>
         :root {
             --primary-color: #3498db;
-            --highlight-row: #e74c3c;
+            --highlight-row: #f39c12;
             --highlight-col: #2ecc71;
             --highlight-result: #9b59b6;
             --bg-color: #1a1a2e;
@@ -323,7 +323,7 @@
             <div class="operator">×</div>
 
             <div class="matrix-wrapper">
-                <div class="matrix-label">Matrix B (m2)</div>
+                <div class="matrix-label">Matrix B - Identity (m2)</div>
                 <div class="matrix" id="matrix-b"></div>
             </div>
 
@@ -400,7 +400,7 @@
             constructor(options = {}) {
                 this.size = options.size || 4;
                 this.matrixA = options.matrixA || this.generateMatrix();
-                this.matrixB = options.matrixB || this.generateMatrix();
+                this.matrixB = options.matrixB || this.generateIdentityMatrix();
                 this.result = this.createEmptyMatrix();
 
                 this.currentStep = 0;
@@ -421,6 +421,17 @@
                     matrix[i] = [];
                     for (let j = 0; j < this.size; j++) {
                         matrix[i][j] = Math.floor(Math.random() * 10);
+                    }
+                }
+                return matrix;
+            }
+
+            generateIdentityMatrix() {
+                const matrix = [];
+                for (let i = 0; i < this.size; i++) {
+                    matrix[i] = [];
+                    for (let j = 0; j < this.size; j++) {
+                        matrix[i][j] = i === j ? 1 : 0;
                     }
                 }
                 return matrix;
@@ -715,9 +726,9 @@
                 this.calculatedResults = this.createEmptyMatrix();
                 this.result = this.createEmptyMatrix();
 
-                // Optionally generate new matrices
+                // Generate new random Matrix A, keep Matrix B as identity
                 this.matrixA = this.generateMatrix();
-                this.matrixB = this.generateMatrix();
+                this.matrixB = this.generateIdentityMatrix();
 
                 this.renderMatrix('matrix-a', this.matrixA);
                 this.renderMatrix('matrix-b', this.matrixB);
