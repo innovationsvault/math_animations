@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Multiplication Visualizer</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --highlight-row: #e74c3c;
+            --highlight-col: #2ecc71;
+            --highlight-result: #9b59b6;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #eee;
+            --cell-bg: #0f3460;
+            --cell-highlight: #e94560;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .matrices-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .matrix-wrapper {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .matrix-label {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .matrix {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            position: relative;
+        }
+
+        .matrix::before,
+        .matrix::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            bottom: -5px;
+            width: 8px;
+            border: 3px solid var(--primary-color);
+        }
+
+        .matrix::before {
+            left: -15px;
+            border-right: none;
+            border-radius: 5px 0 0 5px;
+        }
+
+        .matrix::after {
+            right: -15px;
+            border-left: none;
+            border-radius: 0 5px 5px 0;
+        }
+
+        .cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--cell-bg);
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+        }
+
+        .cell.highlight-row {
+            background: var(--highlight-row);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px var(--highlight-row);
+        }
+
+        .cell.highlight-col {
+            background: var(--highlight-col);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px var(--highlight-col);
+        }
+
+        .cell.highlight-result {
+            background: var(--highlight-result);
+            transform: scale(1.15);
+            box-shadow: 0 0 20px var(--highlight-result);
+        }
+
+        .cell.highlight-active {
+            background: var(--cell-highlight);
+            transform: scale(1.2);
+            box-shadow: 0 0 25px var(--cell-highlight);
+            z-index: 10;
+        }
+
+        .operator {
+            font-size: 2em;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .formula-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .formula-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .formula {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            line-height: 2;
+            background: var(--bg-color);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .formula .row-idx { color: var(--highlight-row); font-weight: bold; }
+        .formula .col-idx { color: var(--highlight-col); font-weight: bold; }
+        .formula .result-idx { color: var(--highlight-result); font-weight: bold; }
+        .formula .active { color: var(--cell-highlight); font-weight: bold; text-decoration: underline; }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: bold;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-prev {
+            background: var(--highlight-row);
+            color: white;
+        }
+
+        .btn-next {
+            background: var(--highlight-col);
+            color: white;
+        }
+
+        .btn-play {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-reset {
+            background: #666;
+            color: white;
+        }
+
+        .btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .progress-container {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: var(--cell-bg);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--highlight-row), var(--highlight-col));
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #888;
+        }
+
+        .step-info {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .step-info h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .step-info p {
+            line-height: 1.6;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-control input {
+            width: 100px;
+        }
+
+        @media (max-width: 768px) {
+            .matrices-container {
+                flex-direction: column;
+            }
+
+            .cell {
+                width: 40px;
+                height: 40px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Matrix Multiplication Visualizer</h1>
+        <p class="subtitle">Step through 4×4 matrix multiplication to see how each element is calculated</p>
+
+        <div class="matrices-container">
+            <div class="matrix-wrapper">
+                <div class="matrix-label">Matrix A (m1)</div>
+                <div class="matrix" id="matrix-a"></div>
+            </div>
+
+            <div class="operator">×</div>
+
+            <div class="matrix-wrapper">
+                <div class="matrix-label">Matrix B (m2)</div>
+                <div class="matrix" id="matrix-b"></div>
+            </div>
+
+            <div class="operator">=</div>
+
+            <div class="matrix-wrapper">
+                <div class="matrix-label">Result (matTemp)</div>
+                <div class="matrix" id="matrix-result"></div>
+            </div>
+        </div>
+
+        <div class="formula-container">
+            <div class="formula-title">Current Calculation</div>
+            <div class="formula" id="formula">
+                Click "Next Step" to begin the animation
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text">Step 0 of 64</div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-reset" id="btn-reset">Reset</button>
+            <button class="btn btn-prev" id="btn-prev" disabled>← Previous</button>
+            <button class="btn btn-play" id="btn-play">▶ Play</button>
+            <button class="btn btn-next" id="btn-next">Next →</button>
+            <div class="speed-control">
+                <label for="speed">Speed:</label>
+                <input type="range" id="speed" min="100" max="2000" value="800">
+            </div>
+        </div>
+
+        <div class="step-info" id="step-info">
+            <h3>How Matrix Multiplication Works</h3>
+            <p>Each element in the result matrix is calculated by taking the <strong style="color: var(--highlight-row)">row</strong> from Matrix A
+            and the <strong style="color: var(--highlight-col)">column</strong> from Matrix B,
+            multiplying corresponding elements, and summing them together.</p>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: var(--highlight-row)"></div>
+                <span>Row from Matrix A</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: var(--highlight-col)"></div>
+                <span>Column from Matrix B</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: var(--highlight-result)"></div>
+                <span>Result Cell</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: var(--cell-highlight)"></div>
+                <span>Currently Multiplying</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Matrix Multiplication Visualizer
+         * A modular, standalone animation for demonstrating matrix multiplication
+         *
+         * This module can be extracted and imported as an ES6 module for reuse.
+         * To modularize: export the MatrixAnimator class and import where needed.
+         */
+
+        class MatrixAnimator {
+            constructor(options = {}) {
+                this.size = options.size || 4;
+                this.matrixA = options.matrixA || this.generateMatrix();
+                this.matrixB = options.matrixB || this.generateMatrix();
+                this.result = this.createEmptyMatrix();
+
+                this.currentStep = 0;
+                this.totalSteps = this.size * this.size * this.size; // row * col * inner loop
+                this.isPlaying = false;
+                this.animationSpeed = 800;
+                this.animationTimer = null;
+
+                // Calculated results storage
+                this.calculatedResults = this.createEmptyMatrix();
+
+                this.init();
+            }
+
+            generateMatrix() {
+                const matrix = [];
+                for (let i = 0; i < this.size; i++) {
+                    matrix[i] = [];
+                    for (let j = 0; j < this.size; j++) {
+                        matrix[i][j] = Math.floor(Math.random() * 10);
+                    }
+                }
+                return matrix;
+            }
+
+            createEmptyMatrix() {
+                const matrix = [];
+                for (let i = 0; i < this.size; i++) {
+                    matrix[i] = [];
+                    for (let j = 0; j < this.size; j++) {
+                        matrix[i][j] = null;
+                    }
+                }
+                return matrix;
+            }
+
+            init() {
+                this.renderMatrix('matrix-a', this.matrixA);
+                this.renderMatrix('matrix-b', this.matrixB);
+                this.renderMatrix('matrix-result', this.result);
+                this.bindEvents();
+                this.updateProgress();
+            }
+
+            renderMatrix(containerId, matrix) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+
+                for (let row = 0; row < this.size; row++) {
+                    for (let col = 0; col < this.size; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+                        cell.textContent = matrix[row][col] !== null ? matrix[row][col] : '?';
+                        container.appendChild(cell);
+                    }
+                }
+            }
+
+            bindEvents() {
+                document.getElementById('btn-next').addEventListener('click', () => this.nextStep());
+                document.getElementById('btn-prev').addEventListener('click', () => this.prevStep());
+                document.getElementById('btn-play').addEventListener('click', () => this.togglePlay());
+                document.getElementById('btn-reset').addEventListener('click', () => this.reset());
+                document.getElementById('speed').addEventListener('input', (e) => {
+                    this.animationSpeed = 2100 - parseInt(e.target.value); // Invert so right = faster
+                });
+            }
+
+            getStepInfo(step) {
+                // Each result cell requires 4 multiplications (inner loop)
+                // Step structure: for each result[row][col], we do 4 multiplication steps
+                const resultCell = Math.floor(step / this.size);
+                const innerStep = step % this.size;
+                const row = Math.floor(resultCell / this.size);
+                const col = resultCell % this.size;
+
+                return { row, col, innerStep, resultCell };
+            }
+
+            updateVisualization() {
+                this.clearHighlights();
+
+                if (this.currentStep === 0) {
+                    document.getElementById('formula').innerHTML = 'Click "Next Step" to begin the animation';
+                    document.getElementById('step-info').innerHTML = `
+                        <h3>How Matrix Multiplication Works</h3>
+                        <p>Each element in the result matrix is calculated by taking the <strong style="color: var(--highlight-row)">row</strong> from Matrix A
+                        and the <strong style="color: var(--highlight-col)">column</strong> from Matrix B,
+                        multiplying corresponding elements, and summing them together.</p>
+                    `;
+                    return;
+                }
+
+                const { row, col, innerStep } = this.getStepInfo(this.currentStep - 1);
+
+                // Highlight the active row in matrix A
+                const matrixACells = document.querySelectorAll('#matrix-a .cell');
+                matrixACells.forEach(cell => {
+                    if (parseInt(cell.dataset.row) === row) {
+                        cell.classList.add('highlight-row');
+                        if (parseInt(cell.dataset.col) === innerStep) {
+                            cell.classList.remove('highlight-row');
+                            cell.classList.add('highlight-active');
+                        }
+                    }
+                });
+
+                // Highlight the active column in matrix B
+                const matrixBCells = document.querySelectorAll('#matrix-b .cell');
+                matrixBCells.forEach(cell => {
+                    if (parseInt(cell.dataset.col) === col) {
+                        cell.classList.add('highlight-col');
+                        if (parseInt(cell.dataset.row) === innerStep) {
+                            cell.classList.remove('highlight-col');
+                            cell.classList.add('highlight-active');
+                        }
+                    }
+                });
+
+                // Highlight the result cell
+                const resultCells = document.querySelectorAll('#matrix-result .cell');
+                resultCells.forEach(cell => {
+                    if (parseInt(cell.dataset.row) === row && parseInt(cell.dataset.col) === col) {
+                        cell.classList.add('highlight-result');
+                    }
+                });
+
+                // Update formula display
+                this.updateFormula(row, col, innerStep);
+
+                // Calculate and update result
+                this.updateResult(row, col, innerStep);
+            }
+
+            updateFormula(row, col, innerStep) {
+                const formulaEl = document.getElementById('formula');
+
+                let formulaParts = [];
+                let currentSum = 0;
+
+                for (let k = 0; k <= innerStep; k++) {
+                    const aVal = this.matrixA[row][k];
+                    const bVal = this.matrixB[k][col];
+                    const product = aVal * bVal;
+                    currentSum += product;
+
+                    const isActive = k === innerStep;
+                    const activeClass = isActive ? 'active' : '';
+
+                    formulaParts.push(
+                        `<span class="${activeClass}">m1[<span class="row-idx">${row}</span>][${k}] × m2[${k}][<span class="col-idx">${col}</span>]</span>` +
+                        ` = <span class="${activeClass}">${aVal} × ${bVal} = ${product}</span>`
+                    );
+                }
+
+                const remainingSteps = [];
+                for (let k = innerStep + 1; k < this.size; k++) {
+                    remainingSteps.push(`m1[${row}][${k}] × m2[${k}][${col}]`);
+                }
+
+                formulaEl.innerHTML = `
+                    <div style="margin-bottom: 10px;">
+                        <strong>matTemp[<span class="result-idx">${row}</span>][<span class="result-idx">${col}</span>]</strong> =
+                        m1[<span class="row-idx">${row}</span>][0]×m2[0][<span class="col-idx">${col}</span>] +
+                        m1[<span class="row-idx">${row}</span>][1]×m2[1][<span class="col-idx">${col}</span>] +
+                        m1[<span class="row-idx">${row}</span>][2]×m2[2][<span class="col-idx">${col}</span>] +
+                        m1[<span class="row-idx">${row}</span>][3]×m2[3][<span class="col-idx">${col}</span>]
+                    </div>
+                    <div style="border-top: 1px solid #444; padding-top: 10px;">
+                        ${formulaParts.join('<br>')}
+                        ${remainingSteps.length > 0 ? '<br><span style="color: #666;">' + remainingSteps.join(' + ') + ' (pending...)</span>' : ''}
+                        <br><br>
+                        <strong>Running Sum: ${currentSum}</strong>
+                        ${innerStep === this.size - 1 ? ' ✓ Complete!' : ''}
+                    </div>
+                `;
+
+                // Update step info
+                document.getElementById('step-info').innerHTML = `
+                    <h3>Step ${this.currentStep} of ${this.totalSteps}</h3>
+                    <p>
+                        Computing <strong style="color: var(--highlight-result)">result[${row}][${col}]</strong>:
+                        Multiplying element at <strong style="color: var(--highlight-row)">row ${row}</strong> of Matrix A, position ${innerStep}
+                        with element at <strong style="color: var(--highlight-col)">column ${col}</strong> of Matrix B, position ${innerStep}.
+                        <br><br>
+                        <strong>${this.matrixA[row][innerStep]} × ${this.matrixB[innerStep][col]} = ${this.matrixA[row][innerStep] * this.matrixB[innerStep][col]}</strong>
+                    </p>
+                `;
+            }
+
+            updateResult(row, col, innerStep) {
+                // Calculate partial sum up to current inner step
+                let sum = 0;
+                for (let k = 0; k <= innerStep; k++) {
+                    sum += this.matrixA[row][k] * this.matrixB[k][col];
+                }
+
+                // Store if complete
+                if (innerStep === this.size - 1) {
+                    this.calculatedResults[row][col] = sum;
+                }
+
+                // Update result matrix display
+                const resultContainer = document.getElementById('matrix-result');
+                const cells = resultContainer.querySelectorAll('.cell');
+
+                cells.forEach(cell => {
+                    const cellRow = parseInt(cell.dataset.row);
+                    const cellCol = parseInt(cell.dataset.col);
+
+                    if (this.calculatedResults[cellRow][cellCol] !== null) {
+                        cell.textContent = this.calculatedResults[cellRow][cellCol];
+                    } else if (cellRow === row && cellCol === col) {
+                        // Show partial sum for current cell
+                        cell.textContent = sum + '...';
+                    } else {
+                        cell.textContent = '?';
+                    }
+                });
+            }
+
+            clearHighlights() {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.classList.remove('highlight-row', 'highlight-col', 'highlight-result', 'highlight-active');
+                });
+            }
+
+            updateProgress() {
+                const progress = (this.currentStep / this.totalSteps) * 100;
+                document.getElementById('progress-fill').style.width = `${progress}%`;
+                document.getElementById('progress-text').textContent = `Step ${this.currentStep} of ${this.totalSteps}`;
+
+                // Update button states
+                document.getElementById('btn-prev').disabled = this.currentStep === 0;
+                document.getElementById('btn-next').disabled = this.currentStep >= this.totalSteps;
+            }
+
+            nextStep() {
+                if (this.currentStep < this.totalSteps) {
+                    this.currentStep++;
+                    this.updateVisualization();
+                    this.updateProgress();
+                }
+
+                if (this.currentStep >= this.totalSteps && this.isPlaying) {
+                    this.togglePlay();
+                }
+            }
+
+            prevStep() {
+                if (this.currentStep > 0) {
+                    // Need to recalculate results up to previous step
+                    this.currentStep--;
+                    this.recalculateResults();
+                    this.updateVisualization();
+                    this.updateProgress();
+                }
+            }
+
+            recalculateResults() {
+                // Reset calculated results
+                this.calculatedResults = this.createEmptyMatrix();
+
+                // Recalculate all completed cells
+                for (let step = 0; step < this.currentStep; step++) {
+                    const { row, col, innerStep } = this.getStepInfo(step);
+
+                    if (innerStep === this.size - 1) {
+                        let sum = 0;
+                        for (let k = 0; k < this.size; k++) {
+                            sum += this.matrixA[row][k] * this.matrixB[k][col];
+                        }
+                        this.calculatedResults[row][col] = sum;
+                    }
+                }
+            }
+
+            togglePlay() {
+                this.isPlaying = !this.isPlaying;
+                const playBtn = document.getElementById('btn-play');
+
+                if (this.isPlaying) {
+                    playBtn.textContent = '⏸ Pause';
+                    this.play();
+                } else {
+                    playBtn.textContent = '▶ Play';
+                    clearTimeout(this.animationTimer);
+                }
+            }
+
+            play() {
+                if (!this.isPlaying || this.currentStep >= this.totalSteps) {
+                    if (this.currentStep >= this.totalSteps) {
+                        this.isPlaying = false;
+                        document.getElementById('btn-play').textContent = '▶ Play';
+                    }
+                    return;
+                }
+
+                this.nextStep();
+                this.animationTimer = setTimeout(() => this.play(), this.animationSpeed);
+            }
+
+            reset() {
+                this.isPlaying = false;
+                document.getElementById('btn-play').textContent = '▶ Play';
+                clearTimeout(this.animationTimer);
+
+                this.currentStep = 0;
+                this.calculatedResults = this.createEmptyMatrix();
+                this.result = this.createEmptyMatrix();
+
+                // Optionally generate new matrices
+                this.matrixA = this.generateMatrix();
+                this.matrixB = this.generateMatrix();
+
+                this.renderMatrix('matrix-a', this.matrixA);
+                this.renderMatrix('matrix-b', this.matrixB);
+                this.renderMatrix('matrix-result', this.result);
+
+                this.updateVisualization();
+                this.updateProgress();
+            }
+        }
+
+        // Initialize the animator when the DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            window.matrixAnimator = new MatrixAnimator();
+        });
+
+        // Export for module usage (when used as ES6 module)
+        if (typeof module !== 'undefined' && module.exports) {
+            module.exports = MatrixAnimator;
+        }
+    </script>
+</body>
+</html>
